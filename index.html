@@ -26,6 +26,8 @@
   .cursor{width:10px;height:10px;background:var(--orange);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s;}
   .cursor-ring{width:36px;height:36px;border:1px solid rgba(232,98,10,.5);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .2s,height .2s,border-color .2s;}
 
+  @media(hover:none),(pointer:coarse){.cursor,.cursor-ring{display:none;}body,a,.project-card,.nav-logo,.nav-links a,.hero-cta,.project-link,.contact-cta,.social-btn{cursor:auto;}}
+
   /* SCROLLBAR */
   ::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:var(--black);}::-webkit-scrollbar-thumb{background:var(--orange);border-radius:2px;}
 
@@ -185,7 +187,8 @@
 
   /* RESPONSIVE */
   @media(max-width:900px){nav{padding:20px 24px;}nav.scrolled{padding:14px 24px;}section{padding:80px 24px;}footer{padding:24px;}.about-inner{grid-template-columns:1fr;gap:48px;}.about-left{position:static;}.projects-grid{grid-template-columns:repeat(2,1fr);}}
-  @media(max-width:600px){.projects-grid{grid-template-columns:1fr;gap:12px;}.portfolio-header{flex-direction:column;align-items:flex-start;}.skills-grid{grid-template-columns:1fr;}}
+  @media(max-width:600px){nav{gap:16px;}.nav-logo{white-space:nowrap;flex-shrink:0;}.nav-links{gap:22px;}.projects-grid{grid-template-columns:1fr;gap:12px;}.portfolio-header{flex-direction:column;align-items:flex-start;}.skills-grid{grid-template-columns:1fr;}}
+  @media(max-width:400px){nav,nav.scrolled{padding-left:20px;padding-right:20px;}.nav-links{gap:14px;}.nav-links a{letter-spacing:.12em;}}
 </style>
 </head>
 <body>
@@ -273,9 +276,9 @@
       <div class="about-text reveal">
         <p>Tenho uma abordagem que une <span class="about-highlight">sensibilidade artística e estratégia orientada a resultados</span>. Passei por projetos de conteúdo, cobertura de eventos, vídeos institucionais, campanhas promocionais, podcasts e produção para redes sociais, sempre com foco em criar vídeos e fotografias que gerem engajamento e impulsionem vendas.</p>
 
-Atuo de forma completa no desenvolvimento dos projetos, desde a construção da ideia e linguagem visual até a edição final, buscando ritmo, estética e clareza na comunicação. Tenho experiência com formatos dinâmicos, como Reels, TikTok, VSLs, entrevistas e conteúdos comerciais, adaptando cada produção ao comportamento do público e às necessidades de cada marca.</p>
+<p>Atuo de forma completa no desenvolvimento dos projetos, desde a construção da ideia e linguagem visual até a edição final, buscando ritmo, estética e clareza na comunicação. Tenho experiência com formatos dinâmicos, como Reels, TikTok, VSLs, entrevistas e conteúdos comerciais, adaptando cada produção ao comportamento do público e às necessidades de cada marca.</p>
 
-Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">criatividade, agilidade e visão estratégica</span>, transformando conceitos em narrativas visuais envolventes. Acredito no audiovisual como ferramenta de conexão e conversão, capaz de valorizar produtos, contar histórias e fortalecer a presença digital de empresas e profissionais.</p>
+<p>Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">criatividade, agilidade e visão estratégica</span>, transformando conceitos em narrativas visuais envolventes. Acredito no audiovisual como ferramenta de conexão e conversão, capaz de valorizar produtos, contar histórias e fortalecer a presença digital de empresas e profissionais.</p>
       </div>
     </div>
   </div>
@@ -287,7 +290,7 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       <div class="section-label reveal">Projetos selecionados</div>
       <h2 class="section-title reveal reveal-delay-1">MEU<br><span style="color:var(--orange)">TRABALHO</span></h2>
     </div>
-    <div class="portfolio-count reveal">11</div>
+    <div class="portfolio-count reveal">10</div>
   </div>
   <div class="projects-grid">
 
@@ -301,7 +304,17 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal reveal-delay-1" onclick="window.open('https://www.behance.net/gallery/217929521/Podcast-Coracao-do-Bras','_blank')">
+    <div class="project-card reveal reveal-delay-1" onclick="window.open('ia.html')">
+      <img class="project-card-img" src="criacao-com-ia.jpg" alt="Criação com IA" loading="lazy">
+      <div class="project-card-content">
+        <div class="project-tag">Inteligência Artificial · Produção Visual</div>
+        <div class="project-name">Criação com IA</div>
+        <div class="project-desc">Produção de imagens, vídeos e experiências visuais com inteligência artificial.</div>
+        <span class="project-link">Ver projeto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
+      </div>
+    </div>
+
+    <div class="project-card reveal reveal-delay-2" onclick="window.open('https://www.behance.net/gallery/217929521/Podcast-Coracao-do-Bras','_blank')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/7e9b5e217929521.Y3JvcCwxMTgwLDkyMywyNiw3NQ.jpg" alt="Podcast Coração do Brás" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Podcast · Produção</div>
@@ -311,7 +324,7 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal reveal-delay-2" onclick="window.open('https://www.behance.net/gallery/227121069/Pegue-Pegue','_blank')">
+    <div class="project-card reveal" onclick="window.open('https://www.behance.net/gallery/227121069/Pegue-Pegue','_blank')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/17c66f227121069.Y3JvcCw5NDYsNzQwLDc5LDE4Nw.jpg" alt="Pegue Pegue" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Live · Vendas</div>
@@ -321,7 +334,7 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal" onclick="window.open('https://www.behance.net/gallery/231866127/Kadija-Semijoias','_blank')">
+    <div class="project-card reveal reveal-delay-1" onclick="window.open('https://www.behance.net/gallery/231866127/Kadija-Semijoias','_blank')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/db45c9231866127.Y3JvcCwxMDgwLDg0NCwwLDE2MA.png" alt="Kadija Semijoias" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Vídeo · Moda</div>
@@ -331,7 +344,7 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal reveal-delay-1" onclick="window.open('elite_magazine.index.html')">
+    <div class="project-card reveal reveal-delay-2" onclick="window.open('elite_magazine.index.html')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/fa0652243037197.Y3JvcCw5NDYsNzQwLDAsMTgw.jpg" alt="Elite Magazine" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Editorial · Foto</div>
@@ -341,7 +354,7 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal reveal-delay-2" onclick="window.open('https://www.behance.net/gallery/186106177/Canal-Amamos-Vintage','_blank')">
+    <div class="project-card reveal" onclick="window.open('https://www.behance.net/gallery/186106177/Canal-Amamos-Vintage','_blank')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/c73f2b186106177.Y3JvcCw5MjIsNzIxLDIzMiw2OA.jpg" alt="Canal Amamos Vintage" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Canal · Documentário</div>
@@ -351,22 +364,12 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal" onclick="window.open('https://www.behance.net/gallery/186112243/Brecho-Boutique-Vintage','_blank')">
+    <div class="project-card reveal reveal-delay-1" onclick="window.open('https://www.behance.net/gallery/186112243/Brecho-Boutique-Vintage','_blank')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/14268d186112243.Y3JvcCw1NzYsNDUwLDAsMTAy.jpg" alt="Brechó Boutique" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Foto · Moda</div>
         <div class="project-name">Brechó Boutique</div>
         <div class="project-desc">Conteúdo audiovisual com identidade vintage para redes sociais.</div>
-        <span class="project-link">Ver projeto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-      </div>
-    </div>
-
-    <div class="project-card reveal reveal-delay-1" onclick="window.open('https://www.behance.net/gallery/190210113/DZ7-PIZZA-NAPOLITANA','_blank')">
-      <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/279260190210113.Y3JvcCwxMDU5LDgyOSwzMTIsMA.jpg" alt="DZ7 Pizza" loading="lazy">
-      <div class="project-card-content">
-        <div class="project-tag">Vídeo · Gastronomia</div>
-        <div class="project-name">DZ7 Pizza</div>
-        <div class="project-desc">Captação gastronômica com foco em apetite visual e identidade.</div>
         <span class="project-link">Ver projeto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
       </div>
     </div>
@@ -381,17 +384,7 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       </div>
     </div>
 
-    <div class="project-card reveal" onclick="window.open('https://www.behance.net/gallery/205623515/AME-TRIO-Gravacao','_blank')">
-      <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/3d9b4d205623515.Y3JvcCw5OTksNzgyLDAsMjk.jpg" alt="AME TRIO" loading="lazy">
-      <div class="project-card-content">
-        <div class="project-tag">Vídeo · Música</div>
-        <div class="project-name">AME TRIO</div>
-        <div class="project-desc">Captação audiovisual de performance musical ao vivo.</div>
-        <span class="project-link">Ver projeto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-      </div>
-    </div>
-
-    <div class="project-card reveal reveal-delay-1" onclick="window.open('https://www.behance.net/gallery/204168107/Schiafino-Restaurante','_blank')">
+    <div class="project-card reveal" onclick="window.open('https://www.behance.net/gallery/204168107/Schiafino-Restaurante','_blank')">
       <img class="project-card-img" src="https://mir-s3-cdn-cf.behance.net/projects/404/035863204168107.Y3JvcCw3Mzk2LDU3ODUsNzUwLDA.jpg" alt="Schiafino" loading="lazy">
       <div class="project-card-content">
         <div class="project-tag">Vídeo · Gastronomia</div>
@@ -421,16 +414,13 @@ Meu trabalho se destaca pelo equilíbrio entre <span class="about-highlight">cri
       <a href="https://www.behance.net/leodemaio" target="_blank" rel="noopener" class="social-btn" title="Behance">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 3.211 3.483 3.312 4.588 2.029H23.7zM15.97 13h4.778c-.104-1.338-1.014-2.085-2.344-2.085-1.27 0-2.248.717-2.434 2.085zM4.5 21H1v-9h3.5c2.5 0 4.5 1.24 4.5 4.5 0 3.09-2 4.5-4.5 4.5zm-1-6.5V18h1c1.1 0 2-.9 2-1.5S5.6 15 4.5 15h-1zm0-3V12h1c.83 0 1.5.67 1.5 1.5S5.33 15 4.5 15h-1v-3.5z"/></svg>
       </a>
-      <a href="https://instagram.com" target="_blank" rel="noopener" class="social-btn" title="Instagram">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-      </a>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="footer-logo">LEO DE MAIO</div>
-  <div class="footer-copy">© 2025 Leo De Maio. Todos os direitos reservados.</div>
+  <div class="footer-copy">© 2027 Leo De Maio. Todos os direitos reservados.</div>
 </footer>
 
 <script>
