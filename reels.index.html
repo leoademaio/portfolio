@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Conexão antecipada com o Vimeo (acelera o primeiro vídeo) -->
+  <link rel="preconnect" href="https://player.vimeo.com" />
+  <link rel="preconnect" href="https://i.vimeocdn.com" />
+  <link rel="preconnect" href="https://f.vimeocdn.com" />
+  <link rel="dns-prefetch" href="https://vod-adaptive-ak.vimeocdn.com" />
   <title>Leo Dmaio · Filmmaker & Audiovisual</title>
   <style>
     /* ============================================================
@@ -498,6 +503,7 @@
         justify-content: center;
         padding: 64px 1.5rem 52px;
         position: relative;
+        overflow: hidden; /* assinatura "LEO DMAIO" não gera rolagem lateral */
       }
 
       .mobile-text-slide .project-text {
@@ -606,8 +612,9 @@
       .mobile-video-slide .project-video-wrap {
         opacity: 1 !important;
         transform: none !important;
-        width: auto;
-        height: 100%;
+        /* largura limitada à tela, mantendo 9:16 (evita rolagem horizontal) */
+        width: min(100%, calc((100vh - 52px - 42px - 16px) * 9 / 16));
+        height: auto;
         max-height: calc(100vh - 52px - 42px - 16px);
         aspect-ratio: 9 / 16;
         margin: 0 auto;
@@ -774,6 +781,46 @@
       user-select: none;
       margin-top: 1rem;
       line-height: 1;
+    }
+
+    /* ============================================================
+       LOADER — bolinha girando enquanto o vídeo carrega
+    ============================================================ */
+    .video-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .project-video-wrap.is-loading .video-loader { opacity: 1; }
+    .video-loader span {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 92, 0, 0.22);
+      animation: loader-spin 1s linear infinite;
+    }
+    .video-loader span::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+    }
+    @keyframes loader-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .video-loader span { animation-duration: 2.4s; }
     }
 
   </style>
@@ -1174,12 +1221,21 @@
   (function() {
     const canvas = document.getElementById('bg-canvas');
     const ctx    = canvas.getContext('2d');
-    let W, H, particles = [];
-    const N_PARTICLES = 55;
+    let W, H, grd, particles = [];
+
+    // Celular: menos partículas e 30 quadros/s (o movimento é compensado pelo STEP)
+    const IS_MOBILE_BG = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+    const N_PARTICLES  = IS_MOBILE_BG ? 22 : 55;
+    const FRAME_MS     = IS_MOBILE_BG ? 1000 / 30 : 0;
+    const STEP         = IS_MOBILE_BG ? 2 : 1;
 
     function resize() {
       W = canvas.width  = window.innerWidth;
       H = canvas.height = window.innerHeight;
+      // Glow central sutil (criado uma vez por tamanho de tela, não a cada quadro)
+      grd = ctx.createRadialGradient(W * 0.28, H * 0.52, 0, W * 0.28, H * 0.52, W * 0.42);
+      grd.addColorStop(0, 'rgba(200,80,0,0.10)');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
     }
 
     function randomParticle() {
@@ -1199,13 +1255,13 @@
       window.addEventListener('resize', resize);
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
+    let last = 0;
+    function draw(now) {
+      requestAnimationFrame(draw);
+      if (FRAME_MS && now - last < FRAME_MS) return;
+      last = now;
 
-      // Glow central sutil
-      const grd = ctx.createRadialGradient(W * 0.28, H * 0.52, 0, W * 0.28, H * 0.52, W * 0.42);
-      grd.addColorStop(0, 'rgba(200,80,0,0.10)');
-      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, W, H);
 
@@ -1216,18 +1272,16 @@
         ctx.fillStyle = `rgba(255, 140, 60, ${p.alpha})`;
         ctx.fill();
 
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * STEP;
+        p.y += p.vy * STEP;
 
         if (p.x < 0 || p.x > W) p.vx *= -1;
         if (p.y < 0 || p.y > H) p.vy *= -1;
       });
-
-      requestAnimationFrame(draw);
     }
 
     init();
-    draw();
+    requestAnimationFrame(draw);
   })();
 
   /* ============================================================
@@ -1256,6 +1310,35 @@
   const wrapState = new Map();
   let activeAudioWrap = null;
 
+  /* LOADER — insere a bolinha em cada vídeo (antes do clone mobile) */
+  document.querySelectorAll('.project-video-wrap').forEach(w => {
+    if (w.querySelector('.video-loader')) return;
+    const l = document.createElement('div');
+    l.className = 'video-loader';
+    l.setAttribute('aria-hidden', 'true');
+    l.innerHTML = '<span></span>';
+    w.appendChild(l);
+  });
+
+  function startLoading(wrap) {
+    wrap.classList.add('is-loading');
+    const ph = wrap.querySelector('.video-placeholder');
+    if (ph) ph.style.display = 'none';
+    clearTimeout(wrap._loaderTimer);
+    // segurança: nunca deixa a bolinha presa sobre um vídeo
+    wrap._loaderTimer = setTimeout(() => stopLoading(wrap), 10000);
+  }
+
+  function stopLoading(wrap) {
+    clearTimeout(wrap._loaderTimer);
+    wrap.classList.remove('is-loading');
+  }
+
+  // Pede ao player do Vimeo os avisos de "começou a tocar"
+  function listenVimeo(iframe) {
+    ['play', 'playing', 'timeupdate'].forEach(ev => sendVimeoCommand(iframe, 'addEventListener', ev));
+  }
+
   // Detecta iOS/Safari mobile
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   const isMobile = window.innerWidth <= 768;
@@ -1269,6 +1352,7 @@
   function showPlayBtn(wrap) {
     const btn = wrap.querySelector('.mobile-play-btn');
     if (btn) btn.classList.add('visible');
+    stopLoading(wrap);
   }
 
   function hidePlayBtn(wrap) {
@@ -1291,11 +1375,10 @@
     if (iframe.src && iframe.src !== 'about:blank' && iframe.src !== window.location.href) return true;
     iframe.src = buildVimeoSrc(videoId);
     wrapState.set(wrap, { iframe, muted: true });
+    startLoading(wrap);
 
-    // Registra listener do evento play no Vimeo após carregar
-    iframe.addEventListener('load', () => {
-      sendVimeoCommand(iframe, 'addEventListener', 'play');
-    });
+    // Registra os avisos de reprodução do Vimeo após carregar
+    iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
 
     // Fallback: se após 2.5s o vídeo ainda não tocou (iOS bloqueou autoplay),
     // mostra botão de play manual
@@ -1440,6 +1523,8 @@
         if (iframe && videoId) {
           iframe.src = `https://player.vimeo.com/video/${videoId}?autoplay=1&loop=1&muted=1&controls=0&background=0&playsinline=1&transparent=0`;
           wrapState.set(wrap, { iframe, muted: true, playing: true });
+          startLoading(wrap);
+          iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
           setTimeout(() => {
             sendVimeoCommand(iframe, 'play');
             const ph = wrap.querySelector('.video-placeholder');
@@ -1476,19 +1561,25 @@
      ESCUTA MENSAGENS DO VIMEO PLAYER (detecta quando tocou)
   ============================================================ */
   window.addEventListener('message', function(event) {
-    if (!event.data) return;
-    let data;
-    try { data = JSON.parse(event.data); } catch(e) { return; }
-    if (data.event === 'play') {
-      // Encontra o wrap que tem esse iframe
-      document.querySelectorAll('.project-video-wrap').forEach(wrap => {
-        const s = wrapState.get(wrap);
-        if (s && s.iframe && s.iframe.contentWindow === event.source) {
-          s.playing = true;
-          hidePlayBtn(wrap);
-        }
-      });
-    }
+    if (!/^https:\/\/player\.vimeo\.com$/.test(event.origin)) return;
+    let data = event.data;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch(e) { return; } }
+    if (!data || typeof data !== 'object' || !data.event) return;
+    // Encontra o wrap que tem esse iframe (inclui os slides mobile)
+    wrapState.forEach((s, wrap) => {
+      if (!s.iframe || s.iframe.contentWindow !== event.source) return;
+      if (data.event === 'ready') listenVimeo(s.iframe);
+      if (data.event === 'play') {
+        s.playing = true;
+        hidePlayBtn(wrap);
+      }
+      if (data.event === 'playing' || data.event === 'timeupdate') {
+        s.playing = true;
+        hidePlayBtn(wrap);
+        stopLoading(wrap);
+        if (data.event === 'timeupdate') sendVimeoCommand(s.iframe, 'removeEventListener', 'timeupdate');
+      }
+    });
   });
 
   /* ============================================================
@@ -1556,6 +1647,8 @@
             if (iframe) {
               iframe.src = 'https://player.vimeo.com/video/' + videoWrap.dataset.vimeoId + '?autoplay=1&loop=1&muted=1&controls=0&background=0&playsinline=1&transparent=0';
               wrapState.set(wrapClone, { iframe, muted: true, playing: true });
+              startLoading(wrapClone);
+              iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
               setTimeout(() => {
                 sendVimeoCommand(iframe, 'play');
                 const ph = wrapClone.querySelector('.video-placeholder');
@@ -1579,6 +1672,31 @@
 
     sc.insertBefore(frag, sc.firstChild);
 
+    // Carrega o player de um slide de vídeo; retorna true se começou agora
+    function loadMobileSlide(slide) {
+      const wrap   = slide && slide.querySelector('.project-video-wrap');
+      const iframe = wrap && wrap.querySelector('iframe');
+      if (!iframe) return false;
+      const loaded = iframe.src && iframe.src !== 'about:blank' && iframe.src !== window.location.href;
+      if (loaded) return false;
+      // background=1 (modo leve do Vimeo) em todo celular — iPhone e Android
+      iframe.src = 'https://player.vimeo.com/video/' + slide.dataset.vimeoId + '?autoplay=1&loop=1&muted=1&controls=0&background=1&playsinline=1&transparent=0';
+      wrapState.set(wrap, { iframe, muted: true });
+      startLoading(wrap);
+      iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
+      return true;
+    }
+
+    // Pré-carrega o vídeo assim que a tela de texto do projeto aparece
+    const textObs = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const next = entry.target.nextElementSibling;
+        if (next && next.classList.contains('mobile-video-slide')) loadMobileSlide(next);
+      });
+    }, { root: sc, threshold: 0.3 });
+    sc.querySelectorAll('.mobile-text-slide').forEach(s => textObs.observe(s));
+
     // Observer para autoplay nos slides de vídeo mobile
     const mobileVideoSlides = sc.querySelectorAll('.mobile-video-slide[data-vimeo-id]');
 
@@ -1589,15 +1707,8 @@
         if (!wrap) return;
 
         if (entry.isIntersecting) {
-          const videoId = slide.dataset.vimeoId;
-          const iframe  = wrap.querySelector('iframe');
-          const loaded  = iframe && iframe.src && iframe.src !== 'about:blank' && iframe.src !== window.location.href;
-
-          if (!loaded && iframe) {
-            const bg = isIOS ? 1 : 0;
-            iframe.src = 'https://player.vimeo.com/video/' + videoId + '?autoplay=1&loop=1&muted=1&controls=0&background=' + bg + '&playsinline=1&transparent=0';
-            wrapState.set(wrap, { iframe, muted: true });
-            iframe.addEventListener('load', () => sendVimeoCommand(iframe, 'addEventListener', 'play'));
+          // Normalmente já foi pré-carregado na tela de texto; senão, carrega agora
+          if (loadMobileSlide(slide)) {
             setTimeout(() => { const s = wrapState.get(wrap); if (s && !s.playing) showPlayBtn(wrap); }, 2500);
           }
 

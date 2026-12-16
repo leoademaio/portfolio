@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Conexão antecipada com o Vimeo (acelera o primeiro vídeo) -->
+  <link rel="preconnect" href="https://player.vimeo.com" />
+  <link rel="preconnect" href="https://i.vimeocdn.com" />
+  <link rel="preconnect" href="https://f.vimeocdn.com" />
+  <link rel="dns-prefetch" href="https://vod-adaptive-ak.vimeocdn.com" />
   <title>Leo Dmaio · Elite Magazine</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500&family=Poppins:wght@200;300;400;500&display=swap');
@@ -445,6 +450,26 @@
       .side-dots { right: 0.7rem; }
       .project-section { height: auto; min-height: 100vh; }
     }
+    /* LOADER — bolinha girando enquanto o vídeo carrega */
+    .video-loader {
+      position: absolute; inset: 0; z-index: 7;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; opacity: 0; transition: opacity 0.35s ease;
+    }
+    .project-video-wrap.is-loading .video-loader { opacity: 1; }
+    .video-loader span {
+      position: relative; width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.16);
+      animation: loader-spin 1s linear infinite;
+    }
+    .video-loader span::after {
+      content: ''; position: absolute; top: -4px; left: 50%;
+      width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%;
+      background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.6);
+    }
+    @keyframes loader-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .video-loader span { animation-duration: 2.4s; } }
+
   </style>
 </head>
 <body>
@@ -509,7 +534,7 @@
         <div class="project-video-wrap" data-vimeo-id="1181427855">
           <!-- ▼ TROQUE data-vimeo-id pelo ID do vídeo do Vimeo ▼ -->
           <iframe
-            src="https://player.vimeo.com/video/1181427855?autoplay=1&loop=1&muted=1&background=1"
+            src="about:blank" data-src="https://player.vimeo.com/video/1181427855?autoplay=1&loop=1&muted=1&background=1"
             allow="autoplay; encrypted-media"
             allowfullscreen
             title="Projeto 01"
@@ -536,7 +561,7 @@
       <div class="video-only-center">
         <div class="project-video-wrap" data-vimeo-id="1181428152">
           <iframe
-            src="https://player.vimeo.com/video/1181428152?autoplay=1&loop=1&muted=1&background=1"
+            src="about:blank" data-src="https://player.vimeo.com/video/1181428152?autoplay=1&loop=1&muted=1&background=1"
             allow="autoplay; encrypted-media"
             allowfullscreen
             title="Projeto 02"
@@ -553,7 +578,7 @@
       <div class="video-only-center">
         <div class="project-video-wrap" data-vimeo-id="1181286759">
           <iframe
-            src="https://player.vimeo.com/video/1181286759?autoplay=1&loop=1&muted=1&background=1"
+            src="about:blank" data-src="https://player.vimeo.com/video/1181286759?autoplay=1&loop=1&muted=1&background=1"
             allow="autoplay; encrypted-media"
             allowfullscreen
             title="Projeto 03"
@@ -621,7 +646,11 @@
     const canvas = document.getElementById('bg-canvas');
     const ctx = canvas.getContext('2d');
     let W, H, particles = [];
-    const N = 22;
+    // Celular: menos partículas e 30 quadros/s (o movimento é compensado pelo STEP)
+    const IS_MOBILE_BG = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+    const N        = IS_MOBILE_BG ? 12 : 22;
+    const FRAME_MS = IS_MOBILE_BG ? 1000 / 30 : 0;
+    const STEP     = IS_MOBILE_BG ? 2 : 1;
 
     function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
 
@@ -647,11 +676,15 @@
       window.addEventListener('resize', resize);
     }
 
-    function draw() {
+    let last = 0;
+    function draw(now) {
+      requestAnimationFrame(draw);
+      if (FRAME_MS && now - last < FRAME_MS) return;
+      last = now;
       ctx.clearRect(0, 0, W, H);
       particles.forEach((p, i) => {
         // gentle alpha breathing
-        p.alphaTick += p.alphaSpeed;
+        p.alphaTick += p.alphaSpeed * STEP;
         p.alpha = p.alphaTarget * (0.65 + 0.35 * Math.sin(p.alphaTick));
 
         ctx.beginPath();
@@ -659,8 +692,8 @@
         ctx.fillStyle = `rgba(${p.color[0]},${p.color[1]},${p.color[2]},${p.alpha})`;
         ctx.fill();
 
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * STEP;
+        p.y += p.vy * STEP;
 
         // wrap horizontal suavemente
         if (p.x < -10) p.x = W + 10;
@@ -671,10 +704,9 @@
           particles[i] = rp(true);
         }
       });
-      requestAnimationFrame(draw);
     }
 
-    init(); draw();
+    init(); requestAnimationFrame(draw);
   })();
 
   /* TICKER */
@@ -700,6 +732,66 @@
   }
   function updateDots(index) { document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===index)); }
 
+  /* LOADER + CARREGAMENTO SOB DEMANDA DOS VÍDEOS */
+  document.querySelectorAll('.project-video-wrap').forEach(w => {
+    const l = document.createElement('div');
+    l.className = 'video-loader'; l.setAttribute('aria-hidden', 'true');
+    l.innerHTML = '<span></span>';
+    w.appendChild(l);
+  });
+  function startLoading(wrap) {
+    if (!wrap) return;
+    wrap.classList.add('is-loading');
+    clearTimeout(wrap._loaderTimer);
+    wrap._loaderTimer = setTimeout(() => stopLoading(wrap), 10000); // segurança
+  }
+  function stopLoading(wrap) {
+    if (!wrap) return;
+    clearTimeout(wrap._loaderTimer);
+    wrap.classList.remove('is-loading');
+  }
+  function vimeoCmd(iframe, method, value) {
+    try { iframe.contentWindow.postMessage(JSON.stringify({ method, value }), '*'); } catch(e) {}
+  }
+  function listenVimeo(iframe) {
+    ['playing', 'timeupdate'].forEach(ev => vimeoCmd(iframe, 'addEventListener', ev));
+  }
+  // Carrega o Vimeo de uma seção só quando ela está visível ou é a próxima
+  function loadEliteFrame(section) {
+    const iframe = section && section.querySelector('iframe[data-src]');
+    if (!iframe || iframe.dataset.loaded) return;
+    iframe.dataset.loaded = '1';
+    const wrap = iframe.closest('.project-video-wrap');
+    const ph = wrap.querySelector('.video-placeholder'); if (ph) ph.style.display = 'none';
+    startLoading(wrap);
+    iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
+    iframe.src = iframe.dataset.src;
+  }
+  window.addEventListener('message', e => {
+    if (!/^https:\/\/player\.vimeo\.com$/.test(e.origin)) return;
+    let d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch(_) { return; } }
+    if (!d || typeof d !== 'object' || !d.event) return;
+    document.querySelectorAll('.project-video-wrap iframe').forEach(f => {
+      if (f.contentWindow !== e.source) return;
+      if (d.event === 'ready') listenVimeo(f);
+      if (d.event === 'playing' || d.event === 'timeupdate') {
+        stopLoading(f.closest('.project-video-wrap'));
+        if (d.event === 'timeupdate') vimeoCmd(f, 'removeEventListener', 'timeupdate');
+      }
+    });
+  });
+  // Vídeos MP4: bolinha até tocar; se o arquivo falhar, volta o placeholder
+  document.querySelectorAll('.project-video-wrap video').forEach(v => {
+    const wrap = v.closest('.project-video-wrap');
+    v.addEventListener('playing', () => stopLoading(wrap));
+    v.addEventListener('error', () => {
+      v.dataset.failed = '1';
+      stopLoading(wrap);
+      const ph = wrap.querySelector('.video-placeholder'); if (ph) ph.style.display = '';
+    });
+  });
+
   /* SCROLL */
   const scrollContainer = document.getElementById('scroll-container');
   const sections = document.querySelectorAll('.project-section');
@@ -713,8 +805,12 @@
         section.classList.add('is-active'); updateDots(idx);
         const video = section.querySelector('video');
         const iframe = section.querySelector('iframe');
-        if(video) { video.play().catch(()=>{}); const ph=section.querySelector('.video-placeholder'); if(ph) ph.style.display='none'; }
-        if(iframe) { const ph=section.querySelector('.video-placeholder'); if(ph) ph.style.display='none'; }
+        if(video) {
+          if(!video.dataset.failed && video.readyState < 3) startLoading(video.closest('.project-video-wrap'));
+          video.play().catch(()=>{});
+          const ph=section.querySelector('.video-placeholder'); if(ph && !video.dataset.failed) ph.style.display='none';
+        }
+        if(iframe) { loadEliteFrame(section); const ph=section.querySelector('.video-placeholder'); if(ph) ph.style.display='none'; }
         preloadNext(idx);
       } else {
         section.classList.remove('is-active');
@@ -727,7 +823,7 @@
 
   function preloadNext(idx) {
     const next = document.querySelector(`.project-section[data-index="${idx+1}"]`);
-    if(next) { const v=next.querySelector('video'); if(v&&v.preload!=='auto'){v.preload='auto';v.load();} }
+    if(next) { loadEliteFrame(next); const v=next.querySelector('video'); if(v&&v.preload!=='auto'){v.preload='auto';v.load();} }
   }
 
   /* SOM */
