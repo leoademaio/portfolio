@@ -743,7 +743,7 @@
     if (!wrap) return;
     wrap.classList.add('is-loading');
     clearTimeout(wrap._loaderTimer);
-    wrap._loaderTimer = setTimeout(() => stopLoading(wrap), 10000); // segurança
+    wrap._loaderTimer = setTimeout(() => stopLoading(wrap), 60000); // segurança
   }
   function stopLoading(wrap) {
     if (!wrap) return;
@@ -756,6 +756,27 @@
   function listenVimeo(iframe) {
     ['playing', 'timeupdate'].forEach(ev => vimeoCmd(iframe, 'addEventListener', ev));
   }
+  /* REPRODUÇÃO CONFIÁVEL: o Vimeo ignora "play" antes de ficar pronto e o iPhone
+     não inicia vídeo fora da tela. Ao ficar visível, repete "play" a cada 1 s
+     até o player confirmar que está rodando. */
+  const vState = new Map();
+  function vs(iframe) { if (!vState.has(iframe)) vState.set(iframe, {}); return vState.get(iframe); }
+  function requestPlayFrame(iframe) {
+    const s = vs(iframe);
+    s.wantPlay = true;
+    vimeoCmd(iframe, 'play');
+    if (s.confirmed) return;
+    clearInterval(s.retry);
+    s.retry = setInterval(() => {
+      if (!s.wantPlay || s.confirmed) { clearInterval(s.retry); return; }
+      vimeoCmd(iframe, 'play');
+    }, 1000);
+  }
+  function releaseFrame(iframe) {
+    const s = vs(iframe);
+    s.wantPlay = false;
+    clearInterval(s.retry);
+  }
   // Carrega o Vimeo de uma seção só quando ela está visível ou é a próxima
   function loadEliteFrame(section) {
     const iframe = section && section.querySelector('iframe[data-src]');
@@ -764,7 +785,7 @@
     const wrap = iframe.closest('.project-video-wrap');
     const ph = wrap.querySelector('.video-placeholder'); if (ph) ph.style.display = 'none';
     startLoading(wrap);
-    iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
+    iframe.addEventListener('load', () => { listenVimeo(iframe); vimeoCmd(iframe, 'ping'); }, { once: true });
     iframe.src = iframe.dataset.src;
   }
   window.addEventListener('message', e => {
@@ -774,8 +795,14 @@
     if (!d || typeof d !== 'object' || !d.event) return;
     document.querySelectorAll('.project-video-wrap iframe').forEach(f => {
       if (f.contentWindow !== e.source) return;
-      if (d.event === 'ready') listenVimeo(f);
+      const s = vs(f);
+      if (d.event === 'ready') {
+        listenVimeo(f);
+        if (s.wantPlay) vimeoCmd(f, 'play');  // play que chegou cedo demais
+      }
       if (d.event === 'playing' || d.event === 'timeupdate') {
+        s.confirmed = true;
+        clearInterval(s.retry);
         stopLoading(f.closest('.project-video-wrap'));
         if (d.event === 'timeupdate') vimeoCmd(f, 'removeEventListener', 'timeupdate');
       }
@@ -810,10 +837,12 @@
           video.play().catch(()=>{});
           const ph=section.querySelector('.video-placeholder'); if(ph && !video.dataset.failed) ph.style.display='none';
         }
-        if(iframe) { loadEliteFrame(section); const ph=section.querySelector('.video-placeholder'); if(ph) ph.style.display='none'; }
+        if(iframe) { loadEliteFrame(section); requestPlayFrame(iframe); const ph=section.querySelector('.video-placeholder'); if(ph) ph.style.display='none'; }
         preloadNext(idx);
       } else {
         section.classList.remove('is-active');
+        const leftFrame = section.querySelector('iframe');
+        if(leftFrame) releaseFrame(leftFrame);
         const video = section.querySelector('video');
         if(video) { video.pause(); video.muted=true; const hint=section.querySelector('.sound-hint'); if(hint) hint.classList.remove('hidden'); }
       }

@@ -938,7 +938,7 @@
           <!-- ▼ TROQUE A DESCRIÇÃO ▼ -->
           <p class="project-desc"></p>
         </div>
-        <div class="project-video-wrap" data-vimeo-id="1181286759">
+        <div class="project-video-wrap" data-vimeo-id="1255975567">
           <!-- ▼ TROQUE data-vimeo-id pelo ID do vídeo do Vimeo ▼ -->
           <iframe
             src="about:blank"
@@ -974,7 +974,7 @@
           <h2 class="project-title">IMAGENS<br><span class="accent">GENERATIVA</span></h2>
           <p class="project-desc">Criação de universos visuais, cenas e narrativas com inteligência artificial. Direção criativa e experimentação audiovisual para transformar ideias em imagens que desafiam o convencional.</p>
         </div>
-        <div class="project-video-wrap" data-vimeo-id="1181287343">
+        <div class="project-video-wrap" data-vimeo-id="1255984394">
           <iframe src="about:blank" allow="autoplay; encrypted-media" allowfullscreen title="Projeto 02"></iframe>
           <div class="video-click-overlay"></div>
           <div class="mobile-play-btn" aria-label="Reproduzir vídeo">
@@ -996,7 +996,7 @@
           <h2 class="project-title">FERRAMENTAS<br><span class="accent">GENERATIVAS</span></h2>
           <p class="project-desc">Fluxos de criação que combinam Veo 3, ComfyUI e Claude Code. Da geração de imagens e vídeos à automação e experimentação técnica, integrando diferentes tecnologias para expandir as possibilidades do audiovisual.</p>
         </div>
-        <div class="project-video-wrap" data-vimeo-id="1181425661">
+        <div class="project-video-wrap" data-vimeo-id="1255990170">
           <iframe src="about:blank" allow="autoplay; encrypted-media" allowfullscreen title="Projeto 03"></iframe>
           <div class="video-click-overlay"></div>
           <div class="mobile-play-btn" aria-label="Reproduzir vídeo">
@@ -1018,7 +1018,7 @@
           <h2 class="project-title">PUBLICIDADE<br><span class="accent">SEM BARREIRAS</span></h2>
           <p class="project-desc">A inteligência artificial democratizou a produção audiovisual. Marcas de todos os tamanhos podem ter comerciais com a estética das grandes produções televisivas, sem os custos, equipes e prazos da publicidade tradicional.</p>
         </div>
-        <div class="project-video-wrap" data-vimeo-id="1181287531">
+        <div class="project-video-wrap" data-vimeo-id="1255983119">
           <iframe src="about:blank" allow="autoplay; encrypted-media" allowfullscreen title="Projeto 04"></iframe>
           <div class="video-click-overlay"></div>
           <div class="mobile-play-btn" aria-label="Reproduzir vídeo">
@@ -1177,8 +1177,8 @@
     const ph = wrap.querySelector('.video-placeholder');
     if (ph) ph.style.display = 'none';
     clearTimeout(wrap._loaderTimer);
-    // segurança: nunca deixa a bolinha presa sobre um vídeo
-    wrap._loaderTimer = setTimeout(() => stopLoading(wrap), 10000);
+    // segurança: some de qualquer jeito após 60 s (normalmente some ao começar a tocar)
+    wrap._loaderTimer = setTimeout(() => stopLoading(wrap), 60000);
   }
 
   function stopLoading(wrap) {
@@ -1189,6 +1189,38 @@
   // Pede ao player do Vimeo os avisos de "começou a tocar"
   function listenVimeo(iframe) {
     ['play', 'playing', 'timeupdate'].forEach(ev => sendVimeoCommand(iframe, 'addEventListener', ev));
+  }
+
+  // Quando o iframe termina de abrir: registra os avisos e pergunta se o player está pronto
+  function onPlayerLoad(iframe) {
+    listenVimeo(iframe);
+    sendVimeoCommand(iframe, 'ping');
+  }
+
+  /* REPRODUÇÃO CONFIÁVEL
+     O Vimeo ignora "play" enviado antes do player ficar pronto, e o iPhone não
+     inicia vídeo fora da tela. Então: ao ficar visível, manda "play" e repete a
+     cada 1 s até o player confirmar que está rodando (ou o slide sair da tela). */
+  function requestPlay(wrap) {
+    const s = wrapState.get(wrap);
+    if (!s) return;
+    s.wantPlay = true;
+    sendVimeoCommand(s.iframe, 'play');
+    if (s.confirmed) return;
+    clearInterval(s.retry);
+    s.retry = setInterval(() => {
+      if (!s.wantPlay || s.confirmed) { clearInterval(s.retry); return; }
+      sendVimeoCommand(s.iframe, 'play');
+    }, 1000);
+  }
+
+  function requestPause(wrap) {
+    const s = wrapState.get(wrap);
+    if (!s) return;
+    s.wantPlay = false;
+    s.playing = false;
+    clearInterval(s.retry);
+    sendVimeoCommand(s.iframe, 'pause');
   }
 
   // Detecta iOS/Safari mobile
@@ -1230,35 +1262,18 @@
     startLoading(wrap);
 
     // Registra os avisos de reprodução do Vimeo após carregar
-    iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
-
-    // Fallback: se após 2.5s o vídeo ainda não tocou (iOS bloqueou autoplay),
-    // mostra botão de play manual
-    if (isMobile) {
-      setTimeout(() => {
-        const s = wrapState.get(wrap);
-        if (s && !s.playing) showPlayBtn(wrap);
-      }, 2500);
-    }
+    iframe.addEventListener('load', () => onPlayerLoad(iframe), { once: true });
 
     return true;
   }
 
   function playWrap(wrap) {
-    const s = wrapState.get(wrap);
-    if (s) {
-      sendVimeoCommand(s.iframe, 'play');
-      s.playing = true;
-      hidePlayBtn(wrap);
-    }
+    requestPlay(wrap);
+    hidePlayBtn(wrap);
   }
 
   function pauseWrap(wrap) {
-    const s = wrapState.get(wrap);
-    if (s) {
-      sendVimeoCommand(s.iframe, 'pause');
-      s.playing = false;
-    }
+    requestPause(wrap);
   }
 
   function muteWrap(wrap) {
@@ -1329,7 +1344,7 @@
           if (loaded) {
             const ph = wrap.querySelector('.video-placeholder');
             if (ph) ph.style.display = 'none';
-            setTimeout(() => playWrap(wrap), 600);
+            playWrap(wrap);
           }
           // Preload próximo
           const nextSection = document.querySelector(`.project-section[data-index="${idx + 1}"]`);
@@ -1378,7 +1393,7 @@
           iframe.src = `https://player.vimeo.com/video/${videoId}?autoplay=1&loop=1&muted=1&controls=0&background=0&playsinline=1&transparent=0`;
           wrapState.set(wrap, { iframe, muted: true, playing: true });
           startLoading(wrap);
-          iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
+          iframe.addEventListener('load', () => onPlayerLoad(iframe), { once: true });
           setTimeout(() => {
             sendVimeoCommand(iframe, 'play');
             const ph = wrap.querySelector('.video-placeholder');
@@ -1422,13 +1437,15 @@
     // Encontra o wrap que tem esse iframe (inclui os slides mobile)
     wrapState.forEach((s, wrap) => {
       if (!s.iframe || s.iframe.contentWindow !== event.source) return;
-      if (data.event === 'ready') listenVimeo(s.iframe);
-      if (data.event === 'play') {
-        s.playing = true;
-        hidePlayBtn(wrap);
+      if (data.event === 'ready') {
+        s.ready = true;
+        listenVimeo(s.iframe);
+        if (s.wantPlay) sendVimeoCommand(s.iframe, 'play');  // play que chegou cedo demais
       }
       if (data.event === 'playing' || data.event === 'timeupdate') {
         s.playing = true;
+        s.confirmed = true;
+        clearInterval(s.retry);
         hidePlayBtn(wrap);
         stopLoading(wrap);
         if (data.event === 'timeupdate') sendVimeoCommand(s.iframe, 'removeEventListener', 'timeupdate');
@@ -1509,7 +1526,7 @@
               iframe.src = 'https://player.vimeo.com/video/' + videoWrap.dataset.vimeoId + '?autoplay=1&loop=1&muted=1&controls=0&background=0&playsinline=1&transparent=0';
               wrapState.set(wrapClone, { iframe, muted: true, playing: true });
               startLoading(wrapClone);
-              iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
+              iframe.addEventListener('load', () => onPlayerLoad(iframe), { once: true });
               setTimeout(() => {
                 sendVimeoCommand(iframe, 'play');
                 const ph = wrapClone.querySelector('.video-placeholder');
@@ -1544,7 +1561,7 @@
       iframe.src = 'https://player.vimeo.com/video/' + slide.dataset.vimeoId + '?autoplay=1&loop=1&muted=1&controls=0&background=1&playsinline=1&transparent=0';
       wrapState.set(wrap, { iframe, muted: true });
       startLoading(wrap);
-      iframe.addEventListener('load', () => listenVimeo(iframe), { once: true });
+      iframe.addEventListener('load', () => onPlayerLoad(iframe), { once: true });
       return true;
     }
 
@@ -1569,20 +1586,13 @@
 
         if (entry.isIntersecting) {
           // Normalmente já foi pré-carregado na tela de texto; senão, carrega agora
-          if (loadMobileSlide(slide)) {
-            setTimeout(() => { const s = wrapState.get(wrap); if (s && !s.playing) showPlayBtn(wrap); }, 2500);
-          }
-
-          setTimeout(() => {
-            const s = wrapState.get(wrap);
-            if (s) { sendVimeoCommand(s.iframe, 'play'); s.playing = true; hidePlayBtn(wrap); }
-            const ph = wrap.querySelector('.video-placeholder');
-            if (ph) ph.style.display = 'none';
-          }, 400);
+          loadMobileSlide(slide);
+          requestPlay(wrap);
+          const ph = wrap.querySelector('.video-placeholder');
+          if (ph) ph.style.display = 'none';
 
         } else {
-          const s = wrapState.get(wrap);
-          if (s) { sendVimeoCommand(s.iframe, 'pause'); s.playing = false; }
+          requestPause(wrap);
         }
       });
     }, { root: sc, threshold: 0.5 });
@@ -1601,7 +1611,7 @@
       loadIframe(firstWrap);
       const ph = firstWrap.querySelector('.video-placeholder');
       if (ph) ph.style.display = 'none';
-      setTimeout(() => playWrap(firstWrap), 800);
+      playWrap(firstWrap);
     }
   }
   </script>
